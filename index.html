@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Poojitha Travels - Cloud-Native Bus Ticketing & Secure Payment</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#0f172a;color:#fff;padding:16px}
+.container{max-width:850px;margin:auto}
+h1{text-align:center;color:#38bdf8} .sub{text-align:center;color:#94a3b8;margin:6px 0 18px}
+.card{background:#1e293b;padding:18px;border-radius:14px;margin-bottom:14px}
+label{display:block;margin:11px 0 5px;color:#cbd5e1;font-size:14px}
+input,select{width:100%;padding:12px;border-radius:8px;border:none;outline:none;font-size:15px;background:#fff;color:#000}
+.row{display:flex;gap:10px}.row>div{flex:1}
+button{width:100%;padding:14px;background:#38bdf8;border:none;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer;margin-top:14px;color:#000}
+button.green{background:#22c55e;color:#fff} button.grey{background:#475569;color:#fff}
+.hidden{display:none}
+.seats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}
+.seat{background:#334155;padding:13px;text-align:center;border-radius:8px;cursor:pointer;font-size:13px}
+.seat.selected{background:#22c55e} .seat.booked{background:#ef4444;cursor:not-allowed;opacity:.6}
+.seat.women{background:#f472b6}
+.price{font-size:19px;font-weight:bold;color:#facc15;margin-top:12px}
+.ticket{background:#fff;color:#000;padding:20px;border-radius:12px}
+.badge{background:#22c55e;color:#fff;padding:4px 10px;border-radius:20px;font-size:12px}
+.bus{ background:#334155;padding:14px;border-radius:10px;margin-top:10px}
+.small{font-size:12px;color:#94a3b8;margin-top:8px}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
+th,td{border:1px solid #475569;padding:8px;text-align:left} th{background:#334155}
+.topbtns{display:flex;gap:10px} .topbtns button{margin-top:0}
+.err{color:#fca5a5;font-size:13px;margin-top:5px}
+.ok{color:#86efac;font-size:13px}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>🚌 Poojitha Travels</h1>
+<p class="sub">Cloud-Native Bus Ticketing • Secure & Auditable Payments • Portfolio Project by Nikitha</p>
+<div class="topbtns"><button onclick="showSection('booking')">🎫 New Booking</button><button class="grey" onclick="showSection('my')">📋 My Bookings</button></div>
+
+<div id="bookingSec">
+<div class="card"><h3>1. Search Bus</h3>
+<div class="row"><div><label>From</label><select id="from"><option>Hyderabad</option><option>Vijayawada</option><option>Warangal</option><option>Karimnagar</option><option>Tirupati</option></select></div>
+<div><label>To</label><select id="to"><option>Vijayawada</option><option>Hyderabad</option><option>Warangal</option><option>Tirupati</option><option>Karimnagar</option></select></div></div>
+<div class="row"><div><label>Date</label><input type="date" id="date" value="2026-12-10"></div>
+<div><label>Sort By</label><select id="sort"><option value="price">Low Price</option><option value="rating">High Rating</option><option value="time">Early Departure</option></select></div></div>
+<button onclick="searchBus()">Search Buses →</button></div>
+
+<div class="card hidden" id="busCard"><h3>2. Select Bus</h3><div id="busList"></div></div>
+
+<div class="card hidden" id="seatCard"><h3>3. Select Seats & Passenger Details</h3>
+<p class="small">🟩 Selected &nbsp; 🟥 Booked &nbsp; 🩷 Women Only &nbsp; ⬜ Available</p>
+<div class="seats" id="seats"></div>
+<div class="price" id="priceText">Total: ₹0</div>
+<label>Passenger Name *</label><input id="custName" placeholder="Ex: Nikitha">
+<label>Age</label><input id="age" type="number" placeholder="Ex: 20">
+<label>Phone (10 digits) *</label><input id="phone" placeholder="9XXXXXXXXX" maxlength="10">
+<label>Email for E-Ticket</label><input id="email" placeholder="nikitha@gmail.com">
+<p class="err" id="detailErr"></p>
+<button class="green" onclick="goPayment()">Proceed to Secure Payment →</button></div>
+
+<div class="card hidden" id="payCard"><h3>4. Secure Payment <span class="badge">🔒 SSL Secured • PCI-DSS Ready</span></h3>
+<label>Payment Method</label><select id="payMethod" onchange="togglePay()"><option value="card">Card (Visa / Mastercard / RuPay)</option><option value="upi">UPI (GPay / PhonePe / Paytm)</option><option value="netbanking">NetBanking</option></select>
+<div id="cardDiv"><label>Card Number (16 digits)</label><input id="cardNo" placeholder="1234 5678 9012 3456" maxlength="19" oninput="formatCard(this)">
+<p class="ok" id="cardMsg"></p>
+<div class="row"><div><label>Expiry MM/YY</label><input id="expiry" placeholder="12/28" maxlength="5"></div><div><label>CVV</label><input id="cvv" type="password" placeholder="***" maxlength="3"></div></div>
+<label>Card Holder Name</label><input id="cardName" placeholder="Name on Card"></div>
+<div id="upiDiv" class="hidden"><label>UPI ID</label><input id="upiId" placeholder="nikitha@okhdfc"><p class="small">Format: name@bank (Ex: name@okhdfc)</p></div>
+<div id="nbDiv" class="hidden"><label>Select Bank</label><select><option>HDFC Bank</option><option>SBI</option><option>ICICI</option><option>Axis Bank</option></select></div>
+<div style="background:#0f172a;padding:12px;border-radius:8px;margin-top:12px;font-size:13px">
+<b>Price Breakdown:</b><br><span id="breakup"></span><br><b>Total Payable: <span id="payTotal"></span></b>
+</div>
+<p class="err" id="payErr"></p>
+<button class="green" onclick="payNow()">Pay Securely 🔒</button>
+<p class="small">Demo Mode: No real money is deducted. Gateway Integration Ready: Razorpay / Stripe / PayU. All transactions are logged for audit. CVV is never stored - Basic Security Principle.</p></div>
+
+<div class="ticket hidden" id="ticketCard"><h2 style="color:#16a34a">✅ Booking Confirmed!</h2><p id="ticketDetails" style="margin-top:10px;line-height:1.7"></p>
+<p><b>PNR:</b> <span id="pnr"></span> | <b>Status:</b> PAID</p>
+<button onclick="downloadTicket()">⬇ Download Ticket (Text)</button>
+<button class="grey" onclick="downloadAudit()">⬇ Download Audit Log</button>
+<button onclick="location.reload()">Book Another Ticket</button></div>
+</div>
+
+<div class="card hidden" id="mySec"><h3>📋 My Bookings (Saved in Browser)</h3><div id="myList"></div><button class="grey" onclick="clearBookings()">Clear History</button></div>
+
+<div class="card"><h3>🔐 How Security Works in This Project</h3><p class="small" style="color:#cbd5e1;line-height:1.7">
+1. <b>Input Validation:</b> Phone 10 digits, Card 16 digits with Luhn Check, UPI format check<br>
+2. <b>Secure Payment:</b> CVV masked, never stored in LocalStorage<br>
+3. <b>Auditable:</b> Every payment gets Transaction ID + Timestamp + Audit Log<br>
+4. <b>Cloud-Native:</b> Static Frontend deployable on GitHub Pages / AWS S3 + CloudFront, Backend ready for AWS Lambda / Render<br>
+5. <b>Payment Gateway:</b> Razorpay / Stripe integration point ready - Replace payNow() with gateway checkout
+</p></div>
+</div>
+
+<script>
+let selectedBus=null, selectedSeats=[], pricePerSeat=0, lastBooking=null;
+let buses=[
+{name:"Nikitha Express - AC Sleeper",time:"09:00 PM - 05:00 AM",price:499,rating:4.8,seatsLeft:12},
+{name:"Telangana Superfast - Seater",time:"07:00 AM - 12:30 PM",price:299,rating:4.5,seatsLeft:18},
+{name:"Cloud Travels - Volvo AC",time:"10:30 PM - 06:00 AM",price:649,rating:4.9,seatsLeft:8}
+];
+function showSection(s){
+ document.getElementById('bookingSec').classList.toggle('hidden',s!=='booking');
+ document.getElementById('mySec').classList.toggle('hidden',s!=='my');
+ if(s==='my') renderMy();
+}
+function searchBus(){
+ let from=document.getElementById('from').value, to=document.getElementById('to').value;
+ if(from===to){alert("From and To should be different!");return;}
+ let list=[...buses]; let sort=document.getElementById('sort').value;
+ if(sort==='price') list.sort((a,b)=>a.price-b.price);
+ if(sort==='rating') list.sort((a,b)=>b.rating-a.rating);
+ document.getElementById('busCard').classList.remove('hidden');
+ let html="";
+ list.forEach((b)=>{
+  let idx=buses.indexOf(b);
+  html+=`<div class="bus"><b>${b.name}</b> ⭐ ${b.rating}<br>${from} → ${to} | ${b.time} | Seats Left: ${b.seatsLeft}<br><b>₹${b.price}</b> per seat<br><button class="green" onclick="selectBus(${idx})">Select This Bus</button></div>`;
+ });
+ document.getElementById('busList').innerHTML=html;
+}
+function selectBus(i){
+ selectedBus=buses[i]; pricePerSeat=buses[i].price;
+ document.getElementById('seatCard').classList.remove('hidden');
+ let s=document.getElementById('seats'); s.innerHTML=""; selectedSeats=[];
+ for(let n=1;n<=20;n++){
+  let d=document.createElement('div'); d.className='seat'; d.innerText='S'+n;
+  if([3,7,12].includes(n)){d.classList.add('booked');}
+  else{
+   if([2,5].includes(n)) d.classList.add('women');
+   d.onclick=()=>{ d.classList.toggle('selected');
+    if(selectedSeats.includes(n)) selectedSeats=selectedSeats.filter(x=>x!==n);
+    else selectedSeats.push(n);
+    updatePrice();
+   };
+  }
+  s.appendChild(d);
+ }
+ updatePrice(); window.scrollTo(0,document.getElementById('seatCard').offsetTop);
+}
+function updatePrice(){
+ let base=selectedSeats.length*pricePerSeat, gst=Math.round(base*0.05), total=base+gst;
+ document.getElementById('priceText').innerText=`Total: ₹${total} (${selectedSeats.length} seats)`;
+ document.getElementById('breakup').innerHTML=`Base Fare: ₹${base}<br>GST (5%): ₹${gst}<br>Convenience Fee: ₹0`;
+ document.getElementById('payTotal').innerText="₹"+total;
+}
+function goPayment(){
+ let name=document.getElementById('custName').value.trim(), phone=document.getElementById('phone').value.trim();
+ let err=document.getElementById('detailErr');
+ if(selectedSeats.length===0){err.innerText="⚠ Please select at least 1 seat!";return;}
+ if(!name){err.innerText="⚠ Please enter passenger name!";return;}
+ if(!/^[6-9]\d{9}$/.test(phone)){err.innerText="⚠ Enter valid 10-digit phone number starting with 6-9!";return;}
+ err.innerText=""; document.getElementById('payCard').classList.remove('hidden');
+ window.scrollTo(0,document.getElementById('payCard').offsetTop);
+}
+function togglePay(){
+ let m=document.getElementById('payMethod').value;
+ document.getElementById('cardDiv').classList.toggle('hidden',m!=='card');
+ document.getElementById('upiDiv').classList.toggle('hidden',m!=='upi');
+ document.getElementById('nbDiv').classList.toggle('hidden',m!=='netbanking');
+}
+function formatCard(el){
+ let v=el.value.replace(/\D/g,'').slice(0,16);
+ el.value=v.replace(/(\d{4})(?=\d)/g,'$1 ');
+ document.getElementById('cardMsg').innerText = v.length===16 ? (luhn(v)?"✅ Valid Card Number":"❌ Invalid Card - Luhn Check Failed") : "";
+}
+function luhn(num){
+ let sum=0, alt=false;
+ for(let i=num.length-1;i>=0;i--){let n=parseInt(num[i]); if(alt){n*=2; if(n>9)n-=9;} sum+=n; alt=!alt;}
+ return sum%10===0;
+}
+function payNow(){
+ let method=document.getElementById('payMethod').value, err=document.getElementById('payErr'); err.innerText="";
+ if(method==='card'){
+  let card=document.getElementById('cardNo').value.replace(/\s/g,'');
+  let cvv=document.getElementById('cvv').value, exp=document.getElementById('expiry').value;
+  if(!luhn(card)||card.length!==16){err.innerText="⚠ Invalid Card Number!";return;}
+  if(cvv.length!==3){err.innerText="⚠ Enter 3-digit CVV!";return;}
+  if(!/^(0[1-9]|1[0-2])\/\d{2}$/.test(exp)){err.innerText="⚠ Enter Expiry as MM/YY!";return;}
+ }
+ if(method==='upi'){
+  let upi=document.getElementById('upiId').value.trim();
+  if(!/^[\w.\-]{2,}@[a-z]{2,}$/.test(upi)){err.innerText="⚠ Enter valid UPI ID like name@okhdfc";return;}
+ }
+ let base=selectedSeats.length*pricePerSeat, total=base+Math.round(base*0.05);
+ let txnId="TXN"+Date.now(), pnr="PT"+Math.floor(100000+Math.random()*900000);
+ let booking={pnr, txnId, name:document.getElementById('custName').value, phone:document.getElementById('phone').value, email:document.getElementById('email').value, bus:selectedBus.name, from:document.getElementById('from').value, to:document.getElementById('to').value, date:document.getElementById('date').value, seats:selectedSeats.map(s=>'S'+s).join(', '), amount:total, method, time:new Date().toLocaleString()};
+ lastBooking=booking;
+ let all=JSON.parse(localStorage.getItem('nikitha_bookings')||'[]'); all.push(booking); localStorage.setItem('nikitha_bookings',JSON.stringify(all));
+ console.log("AUDIT LOG:",booking);
+ document.getElementById('payCard').classList.add('hidden');
+ document.getElementById('ticketCard').classList.remove('hidden');
+ document.getElementById('pnr').innerText=pnr;
+ document.getElementById('ticketDetails').innerHTML=`<b>Passenger:</b> ${booking.name} | ${booking.phone}<br><b>Bus:</b> ${booking.bus}<br><b>Route:</b> ${booking.from} → ${booking.to}<br><b>Date:</b> ${booking.date}<br><b>Seats:</b> ${booking.seats}<br><b>Amount Paid:</b> ₹${booking.amount} via ${method.toUpperCase()}<br><b>Transaction ID:</b> ${txnId}<br><b>Booking Time:</b> ${booking.time}`;
+}
+function downloadTicket(){
+ if(!lastBooking) return;
+ let t=`NIKITHA TRAVELS - E-TICKET\nPNR: ${lastBooking.pnr}\nPassenger: ${lastBooking.name}\nBus: ${lastBooking.bus}\nRoute: ${lastBooking.from} -> ${lastBooking.to}\nDate: ${lastBooking.date}\nSeats: ${lastBooking.seats}\nAmount: Rs.${lastBooking.amount}\nTxn: ${lastBooking.txnId}\nStatus: PAID`;
+ let a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'})); a.download=lastBooking.pnr+'.txt'; a.click();
+}
+function downloadAudit(){
+ if(!lastBooking) return;
+ let a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(lastBooking,null,2)],{type:'application/json'})); a.download='audit-'+lastBooking.txnId+'.json'; a.click();
+}
+function renderMy(){
+ let all=JSON.parse(localStorage.getItem('nikitha_bookings')||'[]');
+ if(all.length===0){document.getElementById('myList').innerHTML="<p class='small'>No bookings yet. Book a ticket first!</p>";return;}
+ let h="<table><tr><th>PNR</th><th>Route</th><th>Seats</th><th>Amount</th></tr>";
+ all.forEach(b=>{h+=`<tr><td>${b.pnr}</td><td>${b.from} → ${b.to}<br>${b.date}</td><td>${b.seats}</td><td>₹${b.amount}</td></tr>`});
+ document.getElementById('myList').innerHTML=h+"</table>";
+}
+function clearBookings(){localStorage.removeItem('nikitha_bookings'); renderMy();}
+</script>
+</body>
+</html>
